@@ -1,0 +1,30 @@
+USE [master];
+GO
+CREATE LOGIN [auditoria_leitura] WITH PASSWORD = N'Auditoria@LDPG2026', DEFAULT_DATABASE = [BD_LDPG_P00], CHECK_POLICY = OFF;
+GO
+
+USE [BD_LDPG_P00];
+GO
+CREATE USER [auditoria_leitura] FOR LOGIN [auditoria_leitura];
+GO
+ALTER ROLE [db_datareader] ADD MEMBER [auditoria_leitura];
+GO
+
+------------------------------------------------
+
+SELECT TABLE_NAME 
+FROM INFORMATION_SCHEMA.TABLES 
+WHERE TABLE_TYPE = 'BASE TABLE'
+  AND (
+    TABLE_NAME LIKE '%pedido%' OR 
+    TABLE_NAME LIKE '%exame%' OR 
+    TABLE_NAME LIKE '%cliente%' OR 
+    TABLE_NAME LIKE '%paciente%' OR 
+    TABLE_NAME LIKE '%convenio%'
+  )
+ORDER BY TABLE_NAME;
+
+------------------------------------------------
+SELECT COLUMN_NAME, DATA_TYPE 
+FROM INFORMATION_SCHEMA.COLUMNS 
+WHERE TABLE_NAME = 'pedido';

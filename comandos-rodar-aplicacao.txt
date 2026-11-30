@@ -1,0 +1,4 @@
+Comandos para rodar aplicação
+
+frontend: npm run dev
+backend: python -m uvicorn app.main:app --reload

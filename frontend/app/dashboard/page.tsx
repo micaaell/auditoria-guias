@@ -37,11 +37,25 @@ export default function DashboardPage() {
   const [abaPasta, setAbaPasta] = useState<"Pendente" | "Aprovado" | "Divergente">("Pendente");
   const [filtroPedido, setFiltroPedido] = useState("");
   const [filtroPaciente, setFiltroPaciente] = useState("");
-  const [filtroData, setFiltroData] = useState("");
+  const [filtroDataInicio, setFiltroDataInicio] = useState("");
+  const [filtroDataFim, setFiltroDataFim] = useState("");
+
+  const converterBRParaISO = (dataBR: string) => {
+    if (!dataBR || !dataBR.includes("/")) return "";
+    const [dia, mes, ano] = dataBR.split("/");
+    return `${ano}-${mes}-${dia}`;
+  };
+
   const [filtroConvenio, setFiltroConvenio] = useState("TODOS");
   const [mensagemUpload, setMensagemUpload] = useState("");
   const [carregando, setCarregando] = useState(true);
   const router = useRouter();
+
+  const formatarDataParaBR = (dataISO: string) => {
+    if (!dataISO) return "";
+    const [ano, mes, dia] = dataISO.split("-");
+    return `${dia}/${mes}/${ano}`;
+  };
 
   const carregarPedidos = async (token: string, dataParam = "", convParam = "TODOS") => {
     setCarregando(true);
@@ -92,22 +106,21 @@ export default function DashboardPage() {
       });
       const data = await res.json();
       setMensagemUpload(data.mensagem || "Importação concluída!");
-      carregarPedidos(token, filtroData, filtroConvenio);
+      carregarPedidos(token, "", filtroConvenio);
     } catch {
       setMensagemUpload("Erro ao importar arquivo.");
     }
   };
-
-  const limparFiltros = () => {
+const limparFiltros = () => {
     setFiltroPedido("");
     setFiltroPaciente("");
-    setFiltroData("");
+    setFiltroDataInicio("");
+    setFiltroDataFim("");
     setFiltroConvenio("TODOS");
     const token = localStorage.getItem("token");
     if (token) carregarPedidos(token, "", "TODOS");
   };
 
-  // Filtra primeiro por Número do Pedido e Nome do Paciente (instantâneo)
   const pedidosFiltrados = pedidos.filter((p) => {
     const batePedido =
       filtroPedido.trim() === "" ||
@@ -115,7 +128,14 @@ export default function DashboardPage() {
     const batePaciente =
       filtroPaciente.trim() === "" ||
       p.paciente_nome.toLowerCase().includes(filtroPaciente.trim().toLowerCase());
-    return batePedido && batePaciente;
+
+    const dataPedidoISO = converterBRParaISO(p.data_atendimento);
+    const bateDataInicio =
+      filtroDataInicio === "" || (dataPedidoISO !== "" && dataPedidoISO >= filtroDataInicio);
+    const bateDataFim =
+      filtroDataFim === "" || (dataPedidoISO !== "" && dataPedidoISO <= filtroDataFim);
+
+    return batePedido && batePaciente && bateDataInicio && bateDataFim;
   });
 
   const pendentes = pedidosFiltrados.filter((p) => p.status_auditoria === "Pendente");
@@ -127,7 +147,11 @@ export default function DashboardPage() {
 
   const conveniosUnicos = ["TODOS", ...Array.from(new Set(pedidos.map((p) => p.convenio)))];
   const temFiltroAtivo =
-    filtroPedido !== "" || filtroPaciente !== "" || filtroData !== "" || filtroConvenio !== "TODOS";
+    filtroPedido !== "" ||
+    filtroPaciente !== "" ||
+    filtroDataInicio !== "" ||
+    filtroDataFim !== "" ||
+    filtroConvenio !== "TODOS";
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex">
@@ -197,7 +221,9 @@ export default function DashboardPage() {
             <div className="flex flex-wrap gap-3 items-end justify-between">
               <div className="flex flex-wrap gap-3 items-end">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Nº do Pedido</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Nº do Pedido
+                  </label>
                   <input
                     type="text"
                     placeholder="Ex: 551001"
@@ -208,7 +234,9 @@ export default function DashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Nome do Paciente</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Nome do Paciente
+                  </label>
                   <input
                     type="text"
                     placeholder="Buscar paciente..."
@@ -219,33 +247,52 @@ export default function DashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Data (DD/MM/AAAA)</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Data Início
+                  </label>
                   <input
-                    type="text"
-                    placeholder="Ex: 25/11/2026"
-                    value={filtroData}
-                    onChange={(e) => setFiltroData(e.target.value)}
-                    className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-36"
+                    type="date"
+                    value={filtroDataInicio}
+                    onChange={(e) => setFiltroDataInicio(e.target.value)}
+                    className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-38 text-slate-700"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Convênio</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Data Fim
+                  </label>
+                  <input
+                    type="date"
+                    value={filtroDataFim}
+                    onChange={(e) => setFiltroDataFim(e.target.value)}
+                    className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-38 text-slate-700"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Convênio
+                  </label>
                   <select
                     value={filtroConvenio}
                     onChange={(e) => setFiltroConvenio(e.target.value)}
-                    className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-44"
+                                        className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-44"
                   >
                     {conveniosUnicos.map((c) => (
-                      <option key={c} value={c}>{c}</option>
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
                     ))}
                   </select>
                 </div>
 
-                                <button
+                <button
                   onClick={() => {
                     const token = localStorage.getItem("token");
-                    if (token) carregarPedidos(token, filtroData, filtroConvenio);
+                    if (token) {
+                      carregarPedidos(token, "", filtroConvenio);
+                    }
                   }}
                   className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
                 >
@@ -368,4 +415,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-

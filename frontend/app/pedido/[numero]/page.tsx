@@ -1,6 +1,7 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+/*import { FileText, ExternalLink, Trash2 } from "lucide-react";*/
 import {
   ArrowLeft,
   FileText,
@@ -13,6 +14,7 @@ import {
   ExternalLink,
   Play,
 } from "lucide-react";
+
 
 interface Exame {
   id: number;
@@ -39,6 +41,7 @@ interface DetalhePedido {
 }
 
 function ConteudoPedido() {
+  
   const params = useParams();
   const router = useRouter();
   const [pedido, setPedido] = useState<DetalhePedido | null>(null);
@@ -84,6 +87,31 @@ function ConteudoPedido() {
   const handleRemoverArquivo = (indexRemover: number) => {
     setArquivosFila((prev) => prev.filter((_, idx) => idx !== indexRemover));
   };
+  const handleExcluirDocumento = async (docId: number, nomeOriginal: string) => {
+    if (!confirm(`Deseja realmente excluir o documento "${nomeOriginal}"?`)) return;
+
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      const res = await fetch(`http://localhost:8000/documentos/${docId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (res.ok && pedido) {
+        setPedido({
+          ...pedido,
+          documentos: pedido.documentos.filter((d) => d.id !== docId),
+        });
+      } else {
+        alert("Não foi possível excluir o documento.");
+      }
+    } catch {
+      alert("Erro de conexão ao tentar excluir o documento.");
+    }
+  };
+
 
   const handleVerificarGuias = async () => {
     if (!pedido || arquivosFila.length === 0) return;
@@ -238,22 +266,35 @@ function ConteudoPedido() {
               </h3>
               <div className="space-y-2">
                 {pedido.documentos.map((doc) => (
-                  <a
+                  <div
                     key={doc.id}
-                    href={doc.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-lg text-sm text-blue-700 font-medium transition"
+                    className="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-lg text-sm transition"
                   >
-                    <span className="flex items-center gap-2">
-                      <FileText size={16} /> {doc.nome_original}
-                    </span>
-                    <ExternalLink size={14} />
-                  </a>
+                    <a
+                      href={doc.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 text-blue-700 font-medium flex-1 truncate"
+                    >
+                      <FileText size={16} className="shrink-0" />
+                      <span className="truncate">{doc.nome_original}</span>
+                      <ExternalLink size={14} className="shrink-0" />
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() => handleExcluirDocumento(doc.id, doc.nome_original)}
+                      title="Excluir documento"
+                      className="ml-3 p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
           )}
+
         </div>
 
         {/* Direita: Fila de Múltiplos Arquivos + Botão Verificar */}

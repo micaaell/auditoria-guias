@@ -26,7 +26,6 @@ class Pedido(Base):
     exames = relationship("ExamePedido", back_populates="pedido", cascade="all, delete-orphan")
     documentos = relationship("DocumentoPedido", back_populates="pedido", cascade="all, delete-orphan")
 
-
 class ExamePedido(Base):
     __tablename__ = "exames_pedido"
     id = Column(Integer, primary_key=True, index=True)

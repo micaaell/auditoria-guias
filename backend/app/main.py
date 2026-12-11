@@ -286,3 +286,26 @@ def finalizar_auditoria(
     pedido.auditado_por = atual.nome
     db.commit()
     return {"mensagem": "Auditoria salva com sucesso!"}
+
+@app.delete("/documentos/{doc_id}")
+def excluir_documento(
+    doc_id: int,
+    db: Session = Depends(database.get_db),
+    usuario_atual: models.Usuario = Depends(auth.obter_usuario_atual),
+):
+    doc = db.query(models.DocumentoPedido).filter(models.DocumentoPedido.id == doc_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Documento não encontrado.")
+
+    # Remove o arquivo físico da pasta uploads_guias se ele existir
+    caminho_arquivo = os.path.join("uploads_guias", doc.nome_original)
+    if os.path.exists(caminho_arquivo):
+        try:
+            os.remove(caminho_arquivo)
+        except Exception:
+            pass
+
+    db.delete(doc)
+    db.commit()
+    return {"mensagem": "Documento excluído com sucesso."}
+

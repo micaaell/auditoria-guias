@@ -5,8 +5,10 @@ import {
   LayoutDashboard,
   UserCircle,
   UserPlus,
+  ClipboardCheck,
   ShieldCheck,
   LogOut,
+  Link,
 } from "lucide-react";
 
 export default function Sidebar() {
@@ -35,7 +37,8 @@ export default function Sidebar() {
     }`;
 
   return (
-    <aside className="w-64 bg-slate-900 text-slate-100 flex flex-col justify-between shrink-0 min-h-screen">
+    <aside className="w-64 bg-slate-900 text-slate-100 flex flex-col justify-between shrink-0 min-h-screen h-screen sticky top-0 shrink-0">
+
       <div>
         <div className="p-6 border-b border-slate-800">
           <span className="text-xs font-bold uppercase tracking-wider text-blue-400">
@@ -58,6 +61,15 @@ export default function Sidebar() {
           >
             <UserCircle size={18} /> Ver Meu Perfil
           </button>
+
+          <button
+            onClick={() => router.push("/minhas-conferencias")}
+            className={linkClass(pathname === "/minhas-conferencias")}
+          >
+            <ClipboardCheck size={18} /> Minhas Conferências
+          </button>
+
+
 
           {ehAdmin && (
             <div className="pt-4 mt-4 border-t border-slate-800 space-y-1.5">

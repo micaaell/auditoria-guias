@@ -39,6 +39,14 @@ export default function DashboardPage() {
   const [filtroPaciente, setFiltroPaciente] = useState("");
   const [filtroDataInicio, setFiltroDataInicio] = useState("");
   const [filtroDataFim, setFiltroDataFim] = useState("");
+  const [filtroPosto, setFiltroPosto] = useState("TODOS");
+
+  const extrairPosto = (numeroPedido: string) => {
+    if (!numeroPedido || !numeroPedido.includes("-")) return "Sem Posto";
+    const partes = numeroPedido.split("-");
+    return partes[partes.length - 1].trim();
+  };
+
 
   const converterBRParaISO = (dataBR: string) => {
     if (!dataBR || !dataBR.includes("/")) return "";
@@ -111,9 +119,10 @@ export default function DashboardPage() {
       setMensagemUpload("Erro ao importar arquivo.");
     }
   };
-const limparFiltros = () => {
+  const limparFiltros = () => {
     setFiltroPedido("");
     setFiltroPaciente("");
+    setFiltroPosto("TODOS");
     setFiltroDataInicio("");
     setFiltroDataFim("");
     setFiltroConvenio("TODOS");
@@ -128,6 +137,8 @@ const limparFiltros = () => {
     const batePaciente =
       filtroPaciente.trim() === "" ||
       p.paciente_nome.toLowerCase().includes(filtroPaciente.trim().toLowerCase());
+    const batePosto =
+      filtroPosto === "TODOS" || extrairPosto(p.numero_pedido) === filtroPosto;
 
     const dataPedidoISO = converterBRParaISO(p.data_atendimento);
     const bateDataInicio =
@@ -135,7 +146,7 @@ const limparFiltros = () => {
     const bateDataFim =
       filtroDataFim === "" || (dataPedidoISO !== "" && dataPedidoISO <= filtroDataFim);
 
-    return batePedido && batePaciente && bateDataInicio && bateDataFim;
+    return batePedido && batePaciente && batePosto && bateDataInicio && bateDataFim;
   });
 
   const pendentes = pedidosFiltrados.filter((p) => p.status_auditoria === "Pendente");
@@ -146,12 +157,19 @@ const limparFiltros = () => {
     abaPasta === "Pendente" ? pendentes : abaPasta === "Aprovado" ? aprovados : divergentes;
 
   const conveniosUnicos = ["TODOS", ...Array.from(new Set(pedidos.map((p) => p.convenio)))];
+  const postosUnicos = [
+    "TODOS",
+    ...Array.from(new Set(pedidos.map((p) => extrairPosto(p.numero_pedido)))).sort(),
+  ];
+
   const temFiltroAtivo =
     filtroPedido !== "" ||
     filtroPaciente !== "" ||
+    filtroPosto !== "TODOS" ||
     filtroDataInicio !== "" ||
     filtroDataFim !== "" ||
     filtroConvenio !== "TODOS";
+
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex">
@@ -232,6 +250,23 @@ const limparFiltros = () => {
                     className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-36 font-mono"
                   />
                 </div>
+                                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Posto
+                  </label>
+                  <select
+                    value={filtroPosto}
+                    onChange={(e) => setFiltroPosto(e.target.value)}
+                    className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-32"
+                  >
+                    {postosUnicos.map((posto) => (
+                      <option key={posto} value={posto}>
+                        {posto === "TODOS" ? "TODOS" : `Posto ${posto}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
